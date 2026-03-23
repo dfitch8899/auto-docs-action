@@ -1,0 +1,5 @@
+# Docs bot dependencies
+anthropic
+markdown
+python-dotenv
+requests
