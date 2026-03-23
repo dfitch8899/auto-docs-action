@@ -1,0 +1,70 @@
+name: Auto Docs
+description: Automatically generate and publish docs/changelogs from frontend and backend repos to Confluence using Claude AI
+author: dfitch8899
+
+inputs:
+  frontend_repo:
+    description: Frontend repo to pull changes from (e.g. org/repo)
+    required: true
+  frontend_deploy_key:
+    description: SSH deploy key for the private frontend repo
+    required: true
+  anthropic_api_key:
+    description: Anthropic API key for Claude summarization
+    required: false
+  use_ai_summary:
+    description: Enable Claude AI summarization (true/false)
+    required: false
+    default: "false"
+  confluence_base_url:
+    description: Confluence base URL
+    required: false
+  confluence_user_email:
+    description: Confluence user email
+    required: false
+  confluence_api_token:
+    description: Confluence API token
+    required: false
+  confluence_parent_page_id:
+    description: Confluence parent page ID
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Setup SSH agent
+      uses: webfactory/ssh-agent@v0.9.0
+      with:
+        ssh-private-key: ${{ inputs.frontend_deploy_key }}
+
+    - name: Checkout frontend repo
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ inputs.frontend_repo }}
+        path: flash-front
+        ref: main
+        fetch-depth: 0
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        pip install --upgrade pip
+        pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Generate docs
+      shell: bash
+      run: python ${{ github.action_path }}/docs-bot/main.py
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic_api_key }}
+        USE_AI_SUMMARY: ${{ inputs.use_ai_summary }}
+        CONFLUENCE_BASE_URL: ${{ inputs.confluence_base_url }}
+        CONFLUENCE_USER_EMAIL: ${{ inputs.confluence_user_email }}
+        CONFLUENCE_API_TOKEN: ${{ inputs.confluence_api_token }}
+        CONFLUENCE_PARENT_PAGE_ID: ${{ inputs.confluence_parent_page_id }}
+
+
